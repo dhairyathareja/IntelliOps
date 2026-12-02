@@ -12,6 +12,8 @@ dotenv.config();
 import agentRoutes from "./routes/agent.route.js";
 import telemetryRoutes from "./routes/telemetry.routes.js";
 import incidentRoutes from "./routes/incident.routes.js";
+import applicationLogRoutes from "./routes/applicationLog.routes.js";
+
 
 const app = express();
 
@@ -31,6 +33,7 @@ app.use(cookieParser());
 app.use("/agents", agentRoutes);
 app.use("/telemetry", telemetryRoutes);
 app.use("/incidents", incidentRoutes);
+app.use("/application-logs", applicationLogRoutes);
 
 const PORT = process.env.PORT || 4444;
 mongoose

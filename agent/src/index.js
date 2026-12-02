@@ -1,5 +1,9 @@
+import "dotenv/config";
+
 import { collectMetrics } from "./collector.js";
 import { sendHeartbeat, sendTelemetry } from "./api.js";
+import {startApplicationLogCollector} from "./applicationLogCollector.js";
+
 
 const agentId = "agt_021986f2bf1f";
 const apiKey = "2cc80ac82b0f7f1b83b74be75e491dae96a5f2551079ed8bed0d5563a2a8eb5c";
@@ -59,12 +63,38 @@ const sendAgentHeartbeat = async()=>{
 await collectAndSendTelemetry();
 await sendAgentHeartbeat();
 
+if(
+    process.env.APPLICATION_LOG_PATH &&
+    process.env.APPLICATION_NAME
+){
+
+    startApplicationLogCollector({
+
+        agentId: agentId,
+
+        apiKey: apiKey,
+
+        applicationName: process.env.APPLICATION_NAME,
+
+        environment:
+            process.env.APPLICATION_ENVIRONMENT || "production",
+
+        logPath: process.env.APPLICATION_LOG_PATH
+    });
+
+}else{
+
+    console.log(
+        "Application Log Monitoring Not Configured"
+    );
+}
+
 setInterval(
     sendAgentHeartbeat,
-    30000
+    60000
 );
 
 setInterval(
     collectAndSendTelemetry,
-    10000
+    50000
 );

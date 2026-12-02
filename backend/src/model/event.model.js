@@ -15,6 +15,19 @@ const eventSchema = new Schema(
             index: true
         },
 
+        applicationName: {
+            type: String,
+            default: null,
+            index: true
+        },
+
+        relatedLogIds: [
+            {
+                type: Schema.Types.ObjectId,
+                ref: "ApplicationLog"
+            }
+        ],
+
         eventType: {
             type: String,
             required: true,
@@ -39,7 +52,8 @@ const eventSchema = new Schema(
                 "process",
                 "service",
                 "application",
-                "log"
+                "log",
+                "database"
             ],
             index: true
         },

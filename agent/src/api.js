@@ -37,3 +37,20 @@ export const sendHeartbeat = async(agentId, apiKey)=>{
 
     return response.data;
 };
+
+
+export const sendApplicationLog = async(agentId, apiKey, log)=>{
+
+        const response = await axios.post(
+            `${API_URL}/application-logs/`,
+            log,
+            {
+                headers:{
+                    "x-agent-id":agentId,
+                    "x-api-key":apiKey
+                }
+            }
+        );
+
+        return response.data;
+    };
