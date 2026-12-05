@@ -53,4 +53,20 @@ export const sendApplicationLog = async(agentId, apiKey, log)=>{
         );
 
         return response.data;
-    };
+};
+
+
+export const sendProcessHealth = async(agentId,apiKey,processData)=>{
+    const response = await axios.post(
+        `${API_URL}/process-health/`,
+        processData,
+        {
+            headers:{
+                "x-agent-id":agentId,
+                "x-api-key":apiKey
+            }
+        }
+    );
+
+    return response.data;
+};

@@ -1,3 +1,4 @@
+process.title = "DemoPaymentApp";
 
 import express from "express";
 import "dotenv/config";
@@ -10,6 +11,7 @@ app.use(express.json());
 
 const PORT = process.env.PORT || 5000;
 
+// process.title = "DemoPaymentApp";
 
 // Request logging
 app.use((req,res,next)=>{
