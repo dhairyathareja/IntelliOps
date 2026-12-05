@@ -4,6 +4,9 @@ import ApplicationLog from "../model/applicationLog.model.js";
 import ErrorWrapper from "../utils/ErrorWrapper.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
 import { detectApplicationEvents } from "../services/applicationEventDetection.service.js";
+import { correlateEvents } from "../services/eventCorrelation.service.js";
+import { analyzeIncident } from "../services/rootCauseAnalysis.service.js";
+import { generateRecommendations } from "../services/incidentRecommendations.service.js";
 
 export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
 
@@ -105,7 +108,28 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
     });
 
     const event = await detectApplicationEvents(applicationLog);
+    let incident = null;
 
+   if(event){
+
+        incident = await correlateEvents(
+            req.agent.agentId,
+            event
+        );
+
+        if(incident){
+
+            incident = await analyzeIncident(
+                incident._id
+            );
+
+            incident = await generateRecommendations(
+                incident._id
+            );
+
+        }
+
+    }
 
     res.status(201)
     .json({
@@ -117,9 +141,11 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
             applicationName:applicationLog.applicationName,
             level:applicationLog.level,
             timestamp:applicationLog.timestamp,
-            event:event
+            event:event,
+            incident:incident
         }
     });
+    
 });
 
 

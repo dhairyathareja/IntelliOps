@@ -75,6 +75,11 @@ const incidentSchema = new Schema(
             default: null
         },
 
+        recommendations: {
+            type: [String],
+            default: []
+        },
+
         startedAt: {
             type: Date,
             required: true
