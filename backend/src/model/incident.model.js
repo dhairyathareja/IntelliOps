@@ -80,6 +80,16 @@ const incidentSchema = new Schema(
             default: []
         },
 
+        aiExplanation: {
+            type: String,
+            default: null
+        },
+
+        aiAnalysisAt: {
+            type: Date,
+            default: null
+        },
+
         startedAt: {
             type: Date,
             required: true

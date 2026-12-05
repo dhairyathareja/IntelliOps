@@ -1,5 +1,6 @@
 import express from "express";
 import {
+    generateIncidentAIAnalysis,
     getIncidentDetails,
     getIncidentList,
     updateIncidentStatus
@@ -8,8 +9,12 @@ import {
 const router = express.Router();
 
 router.get("/", getIncidentList);
-router.patch("/:incidentId/status", updateIncidentStatus);
 router.get("/:incidentId", getIncidentDetails);
+
+
+router.patch("/:incidentId/status", updateIncidentStatus);
+
+router.post("/:incidentId/ai-analysis", generateIncidentAIAnalysis);
 
 
 export default router;

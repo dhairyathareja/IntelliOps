@@ -3,7 +3,7 @@ import crypto from "crypto";
 import ApplicationLog from "../model/applicationLog.model.js";
 import ErrorWrapper from "../utils/ErrorWrapper.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
-import { detectApplicationEvents } from "../services/applicationEventDetection.service.js";
+import { detectApplicationEvents, resolveApplicationEvents } from "../services/applicationEventDetection.service.js";
 import { correlateEvents } from "../services/eventCorrelation.service.js";
 import { analyzeIncident } from "../services/rootCauseAnalysis.service.js";
 import { generateRecommendations } from "../services/incidentRecommendations.service.js";
@@ -107,10 +107,15 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
         timestamp: logTimestamp
     });
 
+    const resolvedIncidents = await resolveApplicationEvents(
+        applicationLog
+    );
+
     const event = await detectApplicationEvents(applicationLog);
+
     let incident = null;
 
-   if(event){
+    if(event){
 
         incident = await correlateEvents(
             req.agent.agentId,
@@ -118,15 +123,8 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
         );
 
         if(incident){
-
-            incident = await analyzeIncident(
-                incident._id
-            );
-
-            incident = await generateRecommendations(
-                incident._id
-            );
-
+            incident = await analyzeIncident(incident._id);
+            incident = await generateRecommendations(incident._id);
         }
 
     }
@@ -142,7 +140,8 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
             level:applicationLog.level,
             timestamp:applicationLog.timestamp,
             event:event,
-            incident:incident
+            incident:incident,
+            resolvedIncidents
         }
     });
     

@@ -1,18 +1,31 @@
+
 import crypto from "crypto";
 import Event from "../model/event.model.js";
 import Incident from "../model/incident.model.js";
 
-
 const CORRELATION_WINDOW = 5 * 60 * 1000;
 
-
-const generateIncidentId = ()=>{
+const generateIncidentId = () => {
     return `inc_${crypto.randomBytes(6).toString("hex")}`;
 };
 
+const infrastructureSources = [
+    "cpu",
+    "memory",
+    "disk",
+    "network",
+    "heartbeat",
+    "process",
+    "service"
+];
 
-const getHighestSeverity = (events)=>{
+const applicationSources = [
+    "application",
+    "database",
+    "log"
+];
 
+const getHighestSeverity = (events) => {
     const severityOrder = {
         low: 1,
         medium: 2,
@@ -22,12 +35,11 @@ const getHighestSeverity = (events)=>{
 
     let highestSeverity = "low";
 
-    for(const event of events){
-
-        if(
+    for (const event of events) {
+        if (
             severityOrder[event.severity] >
             severityOrder[highestSeverity]
-        ){
+        ) {
             highestSeverity = event.severity;
         }
     }
@@ -35,109 +47,84 @@ const getHighestSeverity = (events)=>{
     return highestSeverity;
 };
 
-
-const getIncidentTitle = (events)=>{
-
-    if(events.length === 1){
-
+const getIncidentTitle = (events) => {
+    if (events.length === 1) {
         const event = events[0];
 
-        if(event.source === "cpu"){
-            return "High CPU Utilization";
-        }
-
-        if(event.source === "memory"){
-            return "High Memory Utilization";
-        }
-
-        if(event.source === "disk"){
-            return "High Disk Utilization";
-        }
+        if (event.source === "cpu") return "High CPU Utilization";
+        if (event.source === "memory") return "High Memory Utilization";
+        if (event.source === "disk") return "High Disk Utilization";
+        if (event.source === "database") return "Database Failure";
+        if (event.source === "application") return "Application Error";
 
         return event.message;
     }
 
+    const sources = events.map(event => event.source);
 
-    const sources = events.map((event)=>{
-        return event.source;
-    });
-
-    const uniqueSources = [...new Set(sources)];
-
-
-    if(uniqueSources.includes("cpu") &&
-       uniqueSources.includes("memory")){
-
+    if (
+        sources.includes("cpu") &&
+        sources.includes("memory")
+    ) {
         return "High Resource Utilization";
     }
 
+    if (sources.includes("database") ||
+        sources.includes("application") ||
+        sources.includes("log")) {
+        return "Application Incident Detected";
+    }
 
     return "Multiple Infrastructure Events Detected";
 };
 
+const getIncidentDescription = (events) => {
+    return events.map(event => event.message).join(". ");
+};
 
-const getIncidentDescription = (events)=>{
+const getAffectedComponents = (events) => {
+    const componentMap = {
+        cpu: "CPU",
+        memory: "Memory",
+        disk: "Disk",
+        network: "Network",
+        heartbeat: "Server",
+        process: "Process",
+        service: "Service",
+        application: "Application",
+        database: "Database",
+        log: "Application Logs"
+    };
 
-    const messages = events.map((event)=>{
-        return event.message;
+    return [
+        ...new Set(
+            events
+                .map(event => componentMap[event.source])
+                .filter(Boolean)
+        )
+    ];
+};
+
+export const correlateEvents = async (agentId, currentEvent) => {
+
+    // Prevent an event from being attached to another incident.
+    const alreadyLinkedIncident = await Incident.findOne({
+        eventIds: currentEvent._id
     });
 
-    return messages.join(". ");
-};
-
-
-const getAffectedComponents = (events)=>{
-
-    const components = [];
-
-    for(const event of events){
-
-        if(event.source === "cpu"){
-            components.push("CPU");
-        }
-
-        if(event.source === "memory"){
-            components.push("Memory");
-        }
-
-        if(event.source === "disk"){
-            components.push("Disk");
-        }
-
-        if(event.source === "network"){
-            components.push("Network");
-        }
-
-        if(event.source === "heartbeat"){
-            components.push("Server");
-        }
-
-        if(event.source === "process"){
-            components.push("Process");
-        }
-
-        if(event.source === "service"){
-            components.push("Service");
-        }
-
-        if(event.source === "application"){
-            components.push("Application");
-        }
-
-        if(event.source === "log"){
-            components.push("Application Logs");
-        }
+    if (alreadyLinkedIncident) {
+        return alreadyLinkedIncident.status === "closed" ||
+            alreadyLinkedIncident.status === "resolved"
+            ? null
+            : alreadyLinkedIncident;
     }
 
+    const isInfrastructureEvent =
+        infrastructureSources.includes(currentEvent.source);
 
-    return [...new Set(components)];
-};
-
-
-export const correlateEvents = async(
-    agentId,
-    currentEvent
-)=>{
+    const allowedSources = isInfrastructureEvent
+        ? infrastructureSources
+        : applicationSources;
 
     const windowStart = new Date(
         new Date(currentEvent.timestamp).getTime()
@@ -149,126 +136,102 @@ export const correlateEvents = async(
         + CORRELATION_WINDOW
     );
 
-
-    const relatedEvents = await Event.find({
-
-        agentId: agentId,
-
+    const query = {
+        agentId,
         status: "active",
-
+        source: { $in: allowedSources },
         timestamp: {
             $gte: windowStart,
             $lte: windowEnd
         }
-    })
-    .sort({
+    };
+
+    // Application events should only correlate within the same application.
+    if (!isInfrastructureEvent) {
+        query.applicationName = currentEvent.applicationName;
+    }
+
+    const relatedEvents = await Event.find(query).sort({
         timestamp: 1
     });
 
+    // Ensure the current event is included.
+    const candidateEvents = relatedEvents.some(
+        event => event._id.toString() === currentEvent._id.toString()
+    )
+        ? relatedEvents
+        : [currentEvent, ...relatedEvents];
 
-    if(relatedEvents.length === 0){
+    const candidateIds = candidateEvents.map(event => event._id);
+
+    // Find events that have already been assigned to any incident.
+    const linkedIncidents = await Incident.find({
+        eventIds: { $in: candidateIds }
+    }).select("eventIds");
+
+    const linkedEventIds = new Set();
+
+    for (const incident of linkedIncidents) {
+        for (const id of incident.eventIds) {
+            linkedEventIds.add(id.toString());
+        }
+    }
+
+    const unassignedEvents = candidateEvents.filter(
+        event => !linkedEventIds.has(event._id.toString())
+    );
+
+    if (unassignedEvents.length === 0) {
         return null;
     }
 
+    const unassignedIds = unassignedEvents.map(event => event._id);
 
-    const eventIds = relatedEvents.map((event)=>{
-        return event._id;
-    });
-
-
+    // Reuse an active incident only when it already contains a related event.
     const existingIncident = await Incident.findOne({
-
-        agentId: agentId,
-
+        agentId,
         status: {
-            $in: [
-                "detected",
-                "acknowledged",
-                "investigating"
-            ]
+            $in: ["detected", "acknowledged", "investigating"]
         },
-
-        eventIds: {
-            $in: eventIds
-        }
+        eventIds: { $in: candidateIds }
     });
 
+    if (existingIncident) {
+        existingIncident.eventIds.push(...unassignedIds);
 
-    if(existingIncident){
+        const updatedEvents = await Event.find({
+            _id: { $in: [...existingIncident.eventIds] }
+        });
 
-        let hasNewEvent = false;
+        existingIncident.severity = getHighestSeverity(updatedEvents);
+        existingIncident.title = getIncidentTitle(updatedEvents);
+        existingIncident.description = getIncidentDescription(updatedEvents);
+        existingIncident.affectedComponents =
+            getAffectedComponents(updatedEvents);
 
-        for(const eventId of eventIds){
-
-            const alreadyAdded =
-                existingIncident.eventIds.some((id)=>{
-                    return id.toString() === eventId.toString();
-                });
-
-            if(!alreadyAdded){
-
-                existingIncident.eventIds.push(eventId);
-
-                hasNewEvent = true;
-            }
-        }
-
-
-        if(hasNewEvent){
-
-            const updatedEvents = await Event.find({
-                _id: {
-                    $in: existingIncident.eventIds
-                }
-            });
-
-
-            existingIncident.severity =
-                getHighestSeverity(updatedEvents);
-
-            existingIncident.title =
-                getIncidentTitle(updatedEvents);
-
-            existingIncident.description =
-                getIncidentDescription(updatedEvents);
-
-            existingIncident.affectedComponents =
-                getAffectedComponents(updatedEvents);
-
-            await existingIncident.save();
-        }
-
+        await existingIncident.save();
 
         return existingIncident;
     }
 
-
     const incident = await Incident.create({
-
         incidentId: generateIncidentId(),
+        agentId,
 
-        agentId: agentId,
-
-        title: getIncidentTitle(relatedEvents),
-
-        description: getIncidentDescription(relatedEvents),
-
-        severity: getHighestSeverity(relatedEvents),
+        title: getIncidentTitle(unassignedEvents),
+        description: getIncidentDescription(unassignedEvents),
+        severity: getHighestSeverity(unassignedEvents),
 
         status: "detected",
+        eventIds: unassignedIds,
 
-        eventIds: eventIds,
-
-        affectedComponents:
-            getAffectedComponents(relatedEvents),
+        affectedComponents: getAffectedComponents(unassignedEvents),
 
         rootCause: null,
-
         impact: null,
 
-        startedAt: relatedEvents[0].timestamp
+        startedAt: unassignedEvents[0].timestamp
     });
-
 
     return incident;
 };

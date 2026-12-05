@@ -1,6 +1,7 @@
 import Incident from "../model/incident.model.js";
 import ErrorWrapper from "../utils/ErrorWrapper.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
+import { generateAIIncidentAnalysis } from "../services/aiIncidentAnalysis.service.js";
 
 export const getIncidentList = ErrorWrapper(async(req,res,next)=>{
 
@@ -152,4 +153,30 @@ export const updateIncidentStatus = ErrorWrapper(async(req,res,next)=>{
                 closedAt:incident.closedAt
             }
         });
+});
+
+
+export const generateIncidentAIAnalysis = ErrorWrapper(async(req,res,next)=>{
+
+    const { incidentId } = req.params;
+
+    const incident = await generateAIIncidentAnalysis(incidentId);
+
+    return res.status(200).json({
+
+        success: true,
+
+        message: "AI Incident Analysis Generated Successfully",
+
+        data: {
+            incidentId: incident.incidentId,
+            rootCause: incident.rootCause,
+            impact: incident.impact,
+            recommendations: incident.recommendations,
+            aiExplanation: incident.aiExplanation,
+            aiAnalysisAt: incident.aiAnalysisAt
+        }
+
+    });
+
 });
