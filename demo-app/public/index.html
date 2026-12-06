@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DemoPaymentApp | Failure Simulator</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, Arial, sans-serif;
+            background: #0b1120;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 760px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .logo {
+            font-size: 30px;
+            font-weight: 800;
+            color: #60a5fa;
+            margin-bottom: 12px;
+        }
+
+        .header p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #123b2c;
+            color: #4ade80;
+            padding: 7px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            margin-top: 18px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: #4ade80;
+            border-radius: 50%;
+        }
+
+        .panel {
+            background: #111c30;
+            border: 1px solid #25344c;
+            border-radius: 16px;
+            padding: 28px;
+        }
+
+        .panel h2 {
+            font-size: 21px;
+            margin-bottom: 8px;
+        }
+
+        .description {
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .scenario {
+            background: #17243a;
+            border: 1px solid #293b55;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 15px;
+        }
+
+        .scenario h3 {
+            font-size: 15px;
+            margin-bottom: 7px;
+        }
+
+        .scenario p {
+            color: #94a3b8;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            opacity: 0.85;
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .database {
+            background: #dc2626;
+        }
+
+        .exception {
+            background: #ea580c;
+        }
+
+        .http {
+            background: #7c3aed;
+        }
+
+        .result {
+            display: none;
+            margin-top: 22px;
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .result.success {
+            display: block;
+            background: #123b2c;
+            border: 1px solid #166534;
+            color: #86efac;
+        }
+
+        .result.error {
+            display: block;
+            background: #451a1a;
+            border: 1px solid #991b1b;
+            color: #fca5a5;
+        }
+
+        .result pre {
+            white-space: pre-wrap;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 22px;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        @media(max-width: 500px) {
+            .panel {
+                padding: 20px;
+            }
+
+            .logo {
+                font-size: 25px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div class="logo">DemoPaymentApp</div>
+
+        <p>IntelliOps Application Failure Simulation Environment</p>
+
+        <div class="status">
+            <span class="dot"></span>
+            Application Running
+        </div>
+    </div>
+
+    <div class="panel">
+
+        <h2>Failure Simulation</h2>
+
+        <p class="description">
+            Trigger controlled application failures to test
+            IntelliOps monitoring, event detection and incident
+            response capabilities.
+        </p>
+
+        <div class="scenario">
+
+            <h3>Database Connection Failure</h3>
+
+            <p>
+                Simulates a MongoDB connection timeout and
+                generates an application error log.
+            </p>
+
+            <button class="database"
+                onclick="triggerFailure('/test/database-error', this)">
+                Trigger Database Error
+            </button>
+
+        </div>
+
+        <div class="scenario">
+
+            <h3>Application Exception</h3>
+
+            <p>
+                Triggers an intentional application exception
+                and generates an HTTP 500 error.
+            </p>
+
+            <button class="exception"
+                onclick="triggerFailure('/test/exception', this)">
+                Trigger Application Exception
+            </button>
+
+        </div>
+
+        <div class="scenario">
+
+            <h3>HTTP 500 Server Error</h3>
+
+            <p>
+                Simulates an internal server error response
+                for application monitoring.
+            </p>
+
+            <button class="http"
+                onclick="triggerFailure('/test/500', this)">
+                Trigger HTTP 500
+            </button>
+
+        </div>
+
+        <div id="result" class="result"></div>
+
+    </div>
+
+    <div class="footer">
+        Powered by IntelliOps · Intelligent Incident Response Platform
+    </div>
+
+</div>
+
+<script>
+
+async function triggerFailure(endpoint, button) {
+
+    const result = document.getElementById("result");
+
+    const originalText = button.innerText;
+
+    button.disabled = true;
+    button.innerText = "Triggering...";
+
+    result.className = "result";
+    result.style.display = "none";
+
+    try {
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
+        });
+
+        const data = await response.json();
+
+        result.className = "result error";
+
+        result.innerHTML = `
+            <strong>Failure Triggered</strong>
+            <p>HTTP Status: ${response.status}</p>
+            <p>Message: ${escapeHTML(data.message || "Error generated")}</p>
+            <p>IntelliOps agent should collect the corresponding log.</p>
+        `;
+
+    } catch (error) {
+
+        result.className = "result error";
+
+        result.innerHTML = `
+            <strong>Request Failed</strong>
+            <p>${escapeHTML(error.message)}</p>
+            <p>Check whether DemoPaymentApp is running.</p>
+        `;
+
+    } finally {
+
+        button.disabled = false;
+        button.innerText = originalText;
+
+    }
+}
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+</script>
+
+</body>
+</html>
