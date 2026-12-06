@@ -148,3 +148,79 @@ export const postApplicationLog = ErrorWrapper(async(req,res,next)=>{
 });
 
 
+
+export const getApplicationLogs = ErrorWrapper(async (req, res, next) => {
+
+    const {
+        page = 1,
+        limit = 50,
+        level,
+        applicationName,
+        agentId,
+        search,
+        from,
+        to
+    } = req.query;
+
+    const pageNumber = Math.max(1, Number(page) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number(limit) || 50));
+
+    const filter = {};
+
+    if (level) {
+        filter.level = level.toLowerCase();
+    }
+
+    if (applicationName) {
+        filter.applicationName = applicationName;
+    }
+
+    if (agentId) {
+        filter.agentId = agentId;
+    }
+
+    if (from || to) {
+        filter.timestamp = {};
+
+        if (from) filter.timestamp.$gte = new Date(from);
+        if (to) filter.timestamp.$lte = new Date(to);
+    }
+
+    if (search) {
+        const escapedSearch = search.replace(
+            /[.*+?^${}()|[\]\\]/g,
+            "\\$&"
+        );
+
+        filter.$or = [
+            { message: { $regex: escapedSearch, $options: "i" } },
+            { errorName: { $regex: escapedSearch, $options: "i" } },
+            { applicationName: { $regex: escapedSearch, $options: "i" } }
+        ];
+    }
+
+    const [logs, total] = await Promise.all([
+        ApplicationLog.find(filter)
+            .sort({ timestamp: -1 })
+            .skip((pageNumber - 1) * pageSize)
+            .limit(pageSize)
+            .lean(),
+
+        ApplicationLog.countDocuments(filter)
+    ]);
+
+    res.status(200).json({
+        success: true,
+        message: "Application Logs Fetched Successfully",
+        data: {
+            logs,
+            pagination: {
+                page: pageNumber,
+                limit: pageSize,
+                total,
+                totalPages: Math.ceil(total / pageSize)
+            }
+        }
+    });
+
+});

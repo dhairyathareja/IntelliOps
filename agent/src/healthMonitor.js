@@ -4,10 +4,9 @@ import { sendApplicationLog } from "./api.js";
 export const startHealthMonitor = (config)=>{
 
     const {
-        agentId,
-        apiKey,
         applicationName,
         healthCheckUrl,
+        environment = process.env.APPLICATION_ENVIRONMENT || "production",
         interval = 15000
     } = config;
 
@@ -33,12 +32,9 @@ export const startHealthMonitor = (config)=>{
 
                 if(isPreviouslyUnhealthy){
 
-                    await sendApplicationLog(
-                        agentId,
-                        apiKey,
-                        {
+                    await sendApplicationLog({
                             applicationName,
-                            environment: "development",
+                            environment,
                             level: "info",
                             message: "Application health check recovered successfully",
                             statusCode: response.status,
@@ -46,8 +42,7 @@ export const startHealthMonitor = (config)=>{
                             route: healthCheckUrl,
                             source: "http",
                             timestamp: new Date().toISOString()
-                        }
-                    );
+                        });
 
                     console.log(
                         `[Health Monitor] ${applicationName}: recovered`
@@ -81,12 +76,9 @@ export const startHealthMonitor = (config)=>{
 
                 try{
 
-                    await sendApplicationLog(
-                        agentId,
-                        apiKey,
-                        {
+                    await sendApplicationLog({
                             applicationName,
-                            environment: "development",
+                            environment,
                             level: "error",
                             message: error.message || "Application health check failed",
                             statusCode,
@@ -95,8 +87,7 @@ export const startHealthMonitor = (config)=>{
                             errorName: "HealthCheckFailure",
                             source: "http",
                             timestamp: new Date().toISOString()
-                        }
-                    );
+                        });
 
                     console.log(
                         `[Health Monitor] Failure reported to IntelliOps`

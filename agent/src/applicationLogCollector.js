@@ -242,11 +242,7 @@ export const startApplicationLogCollector = (config)=>{
 
                 try{
 
-                    const response = await sendApplicationLog(
-                        config.agentId,
-                        config.apiKey,
-                        log
-                    );
+                    const response = await sendApplicationLog(log);
 
                     console.log(
                         "Application Log Sent:",

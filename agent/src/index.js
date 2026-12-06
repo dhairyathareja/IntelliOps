@@ -1,13 +1,12 @@
 import "dotenv/config";
 
 import { collectMetrics } from "./collector.js";
-import { sendHeartbeat, sendTelemetry } from "./api.js";
+import { sendHeartbeat, sendTelemetry, validateAgentConfiguration } from "./api.js";
 import {startApplicationLogCollector} from "./applicationLogCollector.js";
 import { startProcessMonitor } from "./processMonitor.js";
 import { startHealthMonitor } from "./healthMonitor.js";
 
-const agentId = "agt_021986f2bf1f";
-const apiKey = "2cc80ac82b0f7f1b83b74be75e491dae96a5f2551079ed8bed0d5563a2a8eb5c";
+validateAgentConfiguration();
 
 const collectAndSendTelemetry = async()=>{
 
@@ -18,11 +17,7 @@ const collectAndSendTelemetry = async()=>{
         console.log("Collected Metrics:");
         console.log(metrics);
 
-        const response = await sendTelemetry(
-            agentId,
-            apiKey,
-            metrics
-        );
+        const response = await sendTelemetry(metrics);
 
         console.log("Telemetry Response:");
         console.log(response);
@@ -42,10 +37,7 @@ const sendAgentHeartbeat = async()=>{
 
     try{
 
-        const response = await sendHeartbeat(
-            agentId,
-            apiKey
-        );
+        const response = await sendHeartbeat();
 
         console.log("Heartbeat Response:");
         console.log(response);
@@ -70,10 +62,6 @@ if(
 ){
 
     startApplicationLogCollector({
-
-        agentId: process.env.AGENT_ID,
-
-        apiKey: process.env.API_KEY,
 
         applicationName: process.env.APPLICATION_NAME,
 
@@ -107,10 +95,6 @@ if(
 
     startProcessMonitor({
 
-        agentId: process.env.AGENT_ID,
-
-        apiKey: process.env.API_KEY,
-
         applicationName: process.env.PROCESS_APPLICATION_NAME,
 
         processMatch: process.env.PROCESS_MATCH,
@@ -125,17 +109,17 @@ if(
 
 
 if(
-    process.env.HEALTH_CHECK_URL
+    process.env.HEALTH_CHECK_URL &&
+    (process.env.APPLICATION_NAME || process.env.PROCESS_APPLICATION_NAME)
 ){
 
     startHealthMonitor({
 
-        agentId: process.env.AGENT_ID,
-
-        apiKey: process.env.API_KEY,
-
         applicationName:
-            process.env.APPLICATION_NAME || "DemoPaymentApp",
+            process.env.APPLICATION_NAME || process.env.PROCESS_APPLICATION_NAME,
+
+        environment:
+            process.env.APPLICATION_ENVIRONMENT || "production",
 
         healthCheckUrl:
             process.env.HEALTH_CHECK_URL,
@@ -146,4 +130,7 @@ if(
 
     });
 
+}
+else if(process.env.HEALTH_CHECK_URL){
+    console.log("Health monitoring requires APPLICATION_NAME or PROCESS_APPLICATION_NAME");
 }

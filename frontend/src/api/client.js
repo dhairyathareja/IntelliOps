@@ -1,7 +1,8 @@
 import axios from 'axios'
 
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:4444'
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:4444',
+  baseURL: API_BASE_URL,
   timeout: 12000,
   headers: { 'Content-Type': 'application/json' },
 })
@@ -9,6 +10,10 @@ export const api = axios.create({
 export const agentsApi = {
   list: () => api.get('/agents'),
   get: (id) => api.get(`/agents/${encodeURIComponent(id)}`),
+  register: (agent) => api.post('/agents/register', agent),
+}
+export const applicationLogsApi = {
+  list: (params = {}) => api.get('/application-logs', { params }),
 }
 export const telemetryApi = {
   latest: (id) => api.get(`/telemetry/latest/${encodeURIComponent(id)}`),

@@ -3,6 +3,8 @@ import ErrorWrapper from "../utils/ErrorWrapper.js";
 import ErrorHandler from "../utils/ErrorHandler.js";
 import { detectTelemetryEvents } from "../services/eventDetection.service.js";
 import { correlateEvents } from "../services/eventCorrelation.service.js";
+import { analyzeIncident } from "../services/rootCauseAnalysis.service.js";
+import { generateRecommendations } from "../services/incidentRecommendations.service.js";
 
 export const postTelemetry = ErrorWrapper(async(req,res,next)=>{
 
@@ -82,17 +84,21 @@ export const postTelemetry = ErrorWrapper(async(req,res,next)=>{
 
     const incidents = [];
 
-
     for(const event of events){
 
         if(event.status === "active"){
 
-            const incident = await correlateEvents(
+            let incident = await correlateEvents(
                 req.agent.agentId,
                 event
             );
 
             if(incident){
+
+                incident = await analyzeIncident(incident._id);
+
+                incident = await generateRecommendations(incident._id);
+
                 incidents.push(incident);
             }
         }

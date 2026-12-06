@@ -4,8 +4,6 @@ import { sendProcessHealth } from "./api.js";
 export const startProcessMonitor = (config)=>{
 
     const {
-        agentId,
-        apiKey,
         applicationName,
         processMatch,
         interval = 10000
@@ -50,7 +48,7 @@ export const startProcessMonitor = (config)=>{
 
             };
 
-            await sendProcessHealth(agentId,apiKey,payload);
+            await sendProcessHealth(payload);
 
             console.log(
                 `[Process Monitor] ${applicationName}: ${payload.status}`
