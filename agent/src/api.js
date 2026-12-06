@@ -1,3 +1,4 @@
+
 import axios from "axios";
 
 const API_URL = (
@@ -6,7 +7,7 @@ const API_URL = (
 
 export const validateAgentConfiguration = () => {
     const missing = [
-        ["API_URL", getApiUrl()],
+        ["API_URL", API_URL],
         ["AGENT_ID", process.env.AGENT_ID],
         ["API_KEY", process.env.API_KEY]
     ].filter(([, value]) => !value).map(([name]) => name);
@@ -16,30 +17,33 @@ export const validateAgentConfiguration = () => {
     }
 };
 
-const requestConfig = () => ({ headers: {
-    "x-agent-id": process.env.AGENT_ID,
-    "x-api-key": process.env.API_KEY
-} });
+const requestConfig = () => ({
+    headers: {
+        "x-agent-id": process.env.AGENT_ID,
+        "x-api-key": process.env.API_KEY
+    }
+});
 
 export const sendTelemetry = async (metrics) => {
-    const response = await axios.post(`${getApiUrl()}/telemetry/`, {
+    const response = await axios.post(`${API_URL}/telemetry/`, {
         timestamp: new Date(),
         metrics
     }, requestConfig());
+
     return response.data;
 };
 
 export const sendHeartbeat = async () => {
-    const response = await axios.post(`${getApiUrl()}/agents/heartbeat`, {}, requestConfig());
+    const response = await axios.post(`${API_URL}/agents/heartbeat`, {}, requestConfig());
     return response.data;
 };
 
 export const sendApplicationLog = async (log) => {
-    const response = await axios.post(`${getApiUrl()}/application-logs/`, log, requestConfig());
+    const response = await axios.post(`${API_URL}/application-logs/`, log, requestConfig());
     return response.data;
 };
 
 export const sendProcessHealth = async (processData) => {
-    const response = await axios.post(`${getApiUrl()}/process-health/`, processData, requestConfig());
+    const response = await axios.post(`${API_URL}/process-health/`, processData, requestConfig());
     return response.data;
 };
