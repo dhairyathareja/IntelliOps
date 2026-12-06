@@ -1,6 +1,8 @@
 import axios from "axios";
 
-const getApiUrl = () => (process.env.API_URL || "").replace(/\/+$/, "");
+const API_URL = (
+    process.env.API_URL || "http://localhost:4444"
+).replace(/\/$/, "");
 
 export const validateAgentConfiguration = () => {
     const missing = [

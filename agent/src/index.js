@@ -8,6 +8,15 @@ import { startHealthMonitor } from "./healthMonitor.js";
 
 validateAgentConfiguration();
 
+const agentId = process.env.AGENT_ID;
+const apiKey = process.env.API_KEY;
+
+if (!agentId || !apiKey) {
+    throw new Error(
+        "Missing AGENT_ID or API_KEY in agent environment"
+    );
+}
+
 const collectAndSendTelemetry = async()=>{
 
     try{

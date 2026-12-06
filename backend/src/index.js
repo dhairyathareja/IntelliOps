@@ -18,12 +18,25 @@ import processHealthRoutes from "./routes/processHealth.routes.js";
 
 const app = express();
 
+const allowedOrigins = (
+  process.env.CORS_ORIGINS ||
+  "http://localhost:5173,http://127.0.0.1:5173"
+)
+  .split(",")
+  .map(origin => origin.trim());
+
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://127.0.0.1:5173"],
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true,
-  }),
-); 
+  })
+);
 
 app.use(express.json());
 app.use(bodyParser.json({ limit: "4kb" }));
@@ -42,7 +55,7 @@ const PORT = process.env.PORT || 4444;
 mongoose
   .connect(process.env.DB_URI)
   .then(() => {
-    app.listen(PORT, () => {
+    app.listen(PORT, "0.0.0.0", () => {
       console.log(`Server Started at ${PORT}`);
     });
   })
