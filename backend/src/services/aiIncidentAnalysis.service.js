@@ -91,32 +91,58 @@ Important rules:
 - Do not expose secrets or credentials.
 `;
 
-    const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-    const response = await axios.post(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
-        {
-            contents: [
-                {
-                    parts: [
-                        {
-                            text: prompt
-                        }
-                    ]
+    
+    let response;
+
+    console.log("========== GEMINI AI DEBUG ==========");
+    console.log("Incident ID:", incidentId);
+    console.log("Gemini Model:", model);
+    console.log("API Key Present:", !!process.env.GEMINI_API_KEY);
+    console.log("Endpoint Version: v1beta");
+
+    try {
+        response = await axios.post(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+            {
+                contents: [
+                    {
+                        parts: [
+                            {
+                                text: prompt
+                            }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    temperature: 0.2,
+                    maxOutputTokens: 1200
                 }
-            ],
-            generationConfig: {
-                temperature: 0.2,
-                maxOutputTokens: 1200
-            }
-        },
-        {
-            headers: {
-                "Content-Type": "application/json"
             },
-            timeout: 30000
-        }
-    );
+            {
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                timeout: 30000
+            }
+        );
+
+        console.log("Gemini Status:", response.status);
+        console.log("Gemini Response Received:", !!response.data);
+
+    } catch (error) {
+        console.error("========== GEMINI API FAILURE ==========");
+        console.error("HTTP Status:", error.response?.status);
+        console.error(
+            "Gemini Error Details:",
+            JSON.stringify(error.response?.data || error.message, null, 2)
+        );
+        console.error("========================================");
+
+        throw error;
+    }
+
 
     const aiExplanation = response.data?.candidates?.[0]?.content?.parts
         ?.map(part=>part.text || "")
